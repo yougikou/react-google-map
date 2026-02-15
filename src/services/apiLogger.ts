@@ -34,14 +34,8 @@ export const apiLogger = {
       COLORS.map, COLORS.reset, center.lat.toFixed(4), center.lng.toFixed(4), zoom);
   },
 
-  cameraChanged(center: { lat: number; lng: number }, zoom: number) {
-    // Throttle: only log every 10th call to avoid flooding
-    const n = count('camera');
-    if (n % 10 === 1) {
-      console.log('%c[GM:MAP]%c Camera changed (#%d)  center=(%s, %s) zoom=%d',
-        COLORS.map, COLORS.reset, n, center.lat.toFixed(4), center.lng.toFixed(4), zoom);
-    }
-  },
+
+
 
   /* ── Places Autocomplete ── */
   autocompleteCreated() {

@@ -1,4 +1,4 @@
-import { APIProvider, useMapsLibrary } from '@vis.gl/react-google-maps';
+import { APIProvider, useMapsLibrary, useMap } from '@vis.gl/react-google-maps';
 import { MapComponent } from './components/map/MapComponent';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { LocationSearch, type SelectedPlace } from './components/map/LocationSearch';
@@ -13,7 +13,7 @@ import type { ServiceProvider } from './types/api';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { localeNames, type Locale } from './i18n/translations';
 import { apiLogger } from './services/apiLogger';
-import mockData from './data/mock-providers.json';
+import searchCriteriaData from './data/search-criteria.json';
 import './index.css';
 
 const STORAGE_KEY = 'GOOGLE_MAPS_API_KEY';
@@ -113,17 +113,12 @@ function AppContent() {
 function MapApp() {
   const { t, locale, setLocale } = useI18n();
   const filterConfig = useMemo(() => getFilterConfig(t.filters, locale), [t, locale]);
+  const map = useMap();
 
-  // Initialize center from mock data (first item) or fallback
-  const defaultCenter = useMemo(() => {
-    if (mockData && mockData.length > 0) {
-      const first = mockData[0] as any;
-      if (first.location) return first.location as google.maps.LatLngLiteral;
-    }
-    return { lat: 35.69, lng: 139.695 };
-  }, []);
+  // Fallback center (used until geocoding resolves the configured address)
+  const FALLBACK_CENTER: google.maps.LatLngLiteral = { lat: 35.6895, lng: 139.6917 };
 
-  const [center, setCenter] = useState<google.maps.LatLngLiteral>(defaultCenter);
+  const [center, setCenter] = useState<google.maps.LatLngLiteral>(FALLBACK_CENTER);
   const [zoom, setZoom] = useState(13);
 
   /* ── State ── */
@@ -140,11 +135,27 @@ function MapApp() {
   const [centerAddress, setCenterAddress] = useState('');
   const searchKeyRef = useRef(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const initialGeocoded = useRef(false);
 
-  /* ── Geocoding (now inside APIProvider so useMapsLibrary works) ── */
+  /* ── Geocoding (inside APIProvider so useMapsLibrary works) ── */
   const geocodingLib = useMapsLibrary('geocoding');
   const geocoder = useMemo(() => geocodingLib ? new geocodingLib.Geocoder() : null, [geocodingLib]);
 
+  // Strip country from formatted_address using address_components
+  const stripCountry = (result: google.maps.GeocoderResult): string => {
+    const countryComp = result.address_components.find(c => c.types.includes('country'));
+    if (!countryComp) return result.formatted_address;
+    const countryLong = countryComp.long_name.trim();
+    const countryShort = countryComp.short_name.trim();
+    const addr = result.formatted_address;
+    // Detect separator: Japanese uses 「、」, others use ","
+    const sep = addr.includes('、') ? '、' : ',';
+    const parts = addr.split(sep).map(p => p.trim()).filter(Boolean);
+    const filtered = parts.filter(p => p !== countryLong && p !== countryShort);
+    return filtered.join(sep === '、' ? '、' : ', ');
+  };
+
+  // Reverse-geocode: lat/lng → address
   const fetchAddress = useCallback((latLng: google.maps.LatLngLiteral) => {
     if (!geocoder) return;
     setIsLoadingAddress(true);
@@ -152,8 +163,9 @@ function MapApp() {
     geocoder.geocode({ location: latLng, language: locale }, (results, status) => {
       setIsLoadingAddress(false);
       if (status === 'OK' && results && results[0]) {
-        setCenterAddress(results[0].formatted_address);
-        apiLogger.geocodeResult(results[0].formatted_address);
+        const addr = stripCountry(results[0]);
+        setCenterAddress(addr);
+        apiLogger.geocodeResult(addr);
       } else {
         console.error('Geocoder failed:', status);
         apiLogger.geocodeError(String(status));
@@ -162,21 +174,38 @@ function MapApp() {
     });
   }, [geocoder, locale]);
 
-  // Initial geocode on load
+  // On startup: forward-geocode the configured address string to get coordinates
   useEffect(() => {
-    if (geocoder && !centerAddress) {
-      fetchAddress(center);
+    if (!geocoder || initialGeocoded.current) return;
+    const configAddress = searchCriteriaData.defaultCenter;
+    if (typeof configAddress === 'string' && configAddress.trim()) {
+      initialGeocoded.current = true;
+      setIsLoadingAddress(true);
+      apiLogger.geocodeRequested({ lat: 0, lng: 0 }, locale);
+      geocoder.geocode({ address: configAddress, language: locale }, (results, status) => {
+        setIsLoadingAddress(false);
+        if (status === 'OK' && results && results[0] && results[0].geometry) {
+          const loc = results[0].geometry.location;
+          const newCenter = { lat: loc.lat(), lng: loc.lng() };
+          setCenter(newCenter);
+          const addr = stripCountry(results[0]);
+          setCenterAddress(addr);
+          apiLogger.geocodeResult(addr);
+        } else {
+          console.error('Initial geocode failed:', status);
+          apiLogger.geocodeError(String(status));
+        }
+      });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [geocoder]);
+  }, [geocoder, locale]);
 
-  // Re-fetch address when locale changes
+  // Re-fetch address when locale changes (after initial load)
   useEffect(() => {
-    if (geocoder && center) {
+    if (geocoder && center && initialGeocoded.current) {
       fetchAddress(center);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale, geocoder]);
+  }, [locale]);
 
   const handleMarkerClick = (provider: ServiceProvider) => {
     setSelectedProvider(provider);
@@ -222,15 +251,24 @@ function MapApp() {
     setRouteInfo(null);
     try {
       const criteria = criteriaOverride || searchCriteria;
-      const response = await searchService.search(c ?? center, criteria);
+      const searchCenter = c ?? center;
+      const response = await searchService.search(searchCenter, criteria);
       setSearchResults(response.results);
       setTotalResults(response.total);
+
+      // Fit map to show all result markers
+      if (map && response.results.length > 0) {
+        const bounds = new google.maps.LatLngBounds();
+        bounds.extend(searchCenter);
+        response.results.forEach(r => bounds.extend(r.location));
+        map.fitBounds(bounds, { top: 50, right: 50, bottom: 50, left: 50 });
+      }
     } catch (error) {
       console.error('Search failed:', error);
     } finally {
       setIsSearching(false);
     }
-  }, [center, searchCriteria]);
+  }, [center, searchCriteria, map]);
 
   const handleFilterChange = (criteria: SearchCriteria) => {
     setSearchCriteria({ ...criteria, page: 1 });

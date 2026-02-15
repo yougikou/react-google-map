@@ -1,6 +1,8 @@
 import type { ServiceProvider } from '../../types/api';
 import { useI18n } from '../../i18n/I18nContext';
-import serviceTypes from '../../data/service-types.json';
+import searchCriteriaData from '../../data/search-criteria.json';
+
+const serviceTypes = searchCriteriaData.serviceTypes;
 
 // Helper to get localized label
 const getServiceLabel = (type: string, locale: string) => {

@@ -1,9 +1,8 @@
 import type { FilterConfig, TreeNode, FilterOption } from '../types/filters';
-import tagsData from '../data/tags.json';
-import serviceTypesData from '../data/service-types.json';
-import radiusOptions from '../data/radius-options.json';
-import limitOptions from '../data/limit-options.json';
+import searchCriteriaData from '../data/search-criteria.json';
 import type { Translations, Locale } from '../i18n/translations';
+
+const { tags: tagsData, serviceTypes: serviceTypesData, radiusOptions, limitOptions } = searchCriteriaData;
 
 // Helper to resolve localized label
 const getLabel = (item: any, locale: string) => {

@@ -47,8 +47,6 @@ export const MapComponent = ({ center, zoom, onCameraChanged, onMapClick, childr
     if (!loggedReady.current) {
       apiLogger.mapReady(ev.detail.center, ev.detail.zoom);
       loggedReady.current = true;
-    } else {
-      apiLogger.cameraChanged(ev.detail.center, ev.detail.zoom);
     }
     onCameraChanged(ev);
   };

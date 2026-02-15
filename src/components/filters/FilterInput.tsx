@@ -119,7 +119,7 @@ export const FilterInput = ({ filter, value, onChange }: FilterInputProps) => {
           <input
             type="text"
             className="filter-text-input"
-            value={value || ''}
+            value={value ?? ''}
             placeholder={filter.placeholder}
             onChange={(e) => onChange(e.target.value)}
           />
@@ -132,7 +132,7 @@ export const FilterInput = ({ filter, value, onChange }: FilterInputProps) => {
           <label className="filter-label">{filter.label}</label>
           <select
             className="filter-select"
-            value={value || ''}
+            value={value ?? (filter.defaultValue !== undefined ? String(filter.defaultValue) : '')}
             onChange={(e) => onChange(e.target.value)}
           >
             {filter.options?.map((opt) => (
@@ -216,14 +216,14 @@ export const FilterInput = ({ filter, value, onChange }: FilterInputProps) => {
         <div className="filter-group">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span className="filter-label" style={{ marginBottom: 0 }}>{filter.label}</span>
-            <span className="range-value">{value ?? filter.defaultValue} ★</span>
+            <span className="range-value">{value ?? filter.defaultValue ?? filter.min ?? 0} ★</span>
           </div>
           <input
             type="range"
             min={filter.min}
             max={filter.max}
             step={filter.step}
-            value={value ?? filter.defaultValue}
+            value={value ?? filter.defaultValue ?? filter.min ?? 0}
             onChange={(e) => onChange(parseFloat(e.target.value))}
             style={{ width: '100%' }}
           />

@@ -8,10 +8,27 @@ interface FilterSystemProps {
 }
 
 export const FilterSystem = ({ config, onFilterChange }: FilterSystemProps) => {
-  const [filters, setFilters] = useState<SearchCriteria>({});
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  // Compute initial defaults synchronously to avoid controlled→uncontrolled switch
+  const [filters, setFilters] = useState<SearchCriteria>(() => {
+    const defaults: SearchCriteria = {};
+    config.sections.forEach((section) => {
+      section.filters.forEach((f) => {
+        if (f.defaultValue !== undefined) {
+          defaults[f.id] = f.defaultValue;
+        }
+      });
+    });
+    return defaults;
+  });
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
+    const sections: Record<string, boolean> = {};
+    config.sections.forEach((section) => {
+      sections[section.id] = true;
+    });
+    return sections;
+  });
 
-  // Initialize defaults & open all sections
+  // Re-apply defaults when config changes (e.g. locale switch)
   useEffect(() => {
     const defaults: SearchCriteria = {};
     const sections: Record<string, boolean> = {};
