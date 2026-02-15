@@ -142,6 +142,29 @@ body {
   transition: transform var(--gm-transition);
 }
 
+/* Resizer Handle */
+.sidebar-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 5px;
+  height: 100%;
+  cursor: ew-resize;
+  z-index: 20;
+  background: transparent;
+  transition: background 0.2s;
+}
+
+.sidebar-resizer:hover,
+.sidebar-resizer:active {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.app-container.resizing .sidebar,
+.app-container.resizing .sidebar-toggle {
+  transition: none !important;
+}
+
 /* When sidebar is closed, toggle sits at left edge */
 .sidebar-toggle.closed {
   left: 0;

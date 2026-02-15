@@ -1,6 +1,6 @@
 import { APIProvider, useMapsLibrary, useMap } from '@vis.gl/react-google-maps';
 import { MapComponent } from './components/map/MapComponent';
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { LocationSearch, type SelectedPlace } from './components/map/LocationSearch';
 import { FilterSystem } from './components/filters/FilterSystem';
 import { getFilterConfig } from './config/filterConfig';
@@ -139,6 +139,12 @@ function MapApp() {
   const initialGeocoded = useRef(false);
   const [showRoute, setShowRoute] = useState(false);
 
+  // Sidebar resizing
+  const [sidebarWidth, setSidebarWidth] = useState(400);
+  const [isResizing, setIsResizing] = useState(false);
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  const initialCenterSet = useRef(false);
+
   /* ── Geocoding (inside APIProvider so useMapsLibrary works) ── */
   const geocodingLib = useMapsLibrary('geocoding');
   const geocoder = useMemo(() => geocodingLib ? new geocodingLib.Geocoder() : null, [geocodingLib]);
@@ -208,6 +214,45 @@ function MapApp() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locale]);
+
+  // Auto-expand sidebar when center changes (skip initial load)
+  useEffect(() => {
+    if (initialCenterSet.current) {
+      if (!sidebarOpen) setSidebarOpen(true);
+    } else {
+      initialCenterSet.current = true;
+    }
+  }, [center]);
+
+  // Sidebar resize handlers
+  const startResizing = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsResizing(true);
+  }, []);
+
+  const stopResizing = useCallback(() => {
+    setIsResizing(false);
+  }, []);
+
+  const resize = useCallback((mouseMoveEvent: MouseEvent) => {
+    if (isResizing && sidebarRef.current) {
+      const newWidth = mouseMoveEvent.clientX - sidebarRef.current.getBoundingClientRect().left;
+      if (newWidth > 280 && newWidth < 800) {
+        setSidebarWidth(newWidth);
+      }
+    }
+  }, [isResizing]);
+
+  useEffect(() => {
+    if (isResizing) {
+      window.addEventListener("mousemove", resize);
+      window.addEventListener("mouseup", stopResizing);
+    }
+    return () => {
+      window.removeEventListener("mousemove", resize);
+      window.removeEventListener("mouseup", stopResizing);
+    };
+  }, [isResizing, resize, stopResizing]);
 
   const handleMarkerClick = (provider: ServiceProvider) => {
     setSelectedProvider(provider);
@@ -317,11 +362,15 @@ function MapApp() {
   };
 
   return (
-    <div className="app-container">
-      <div className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
-        <div className="sidebar-header">
-          <h1>{t.app.title}</h1>
-          <div className="sidebar-header-actions">
+    <div className={`app-container ${isResizing ? 'resizing' : ''}`} style={{ '--sidebar-width': `${sidebarWidth}px` } as React.CSSProperties}>
+      <div
+        className={`sidebar ${sidebarOpen ? 'open' : 'collapsed'}`}
+        ref={sidebarRef}
+      >
+        <div className="sidebar-resizer" onMouseDown={startResizing}></div>
+        <div className="sidebar-inner">
+          <div className="sidebar-header">
+            <h1>{t.app.title}</h1>
             <button
               className="icon-btn"
               title={t.app.settings}
@@ -331,40 +380,38 @@ function MapApp() {
               <SettingsIcon />
             </button>
           </div>
-        </div>
 
-        {settingsOpen && (
-          <div className="settings-panel">
-            <div className="settings-row">
-              <span className="settings-label">{t.app.language}</span>
-              <select
-                className="settings-select"
-                value={locale}
-                onChange={(e) => setLocale(e.target.value as Locale)}
-              >
-                {(Object.keys(localeNames) as Locale[]).map((loc) => (
-                  <option key={loc} value={loc}>
-                    {localeNames[loc]}
-                  </option>
-                ))}
-              </select>
+          {settingsOpen && (
+            <div className="settings-panel">
+              <div className="settings-row">
+                <span className="settings-label">{t.app.language}</span>
+                <select
+                  className="settings-select"
+                  value={locale}
+                  onChange={(e) => setLocale(e.target.value as Locale)}
+                >
+                  {(Object.keys(localeNames) as Locale[]).map((loc) => (
+                    <option key={loc} value={loc}>
+                      {localeNames[loc]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="settings-row">
+                <span className="settings-label">{t.app.apiKey}</span>
+                <button
+                  className="btn-clear"
+                  onClick={() => {
+                    localStorage.removeItem(STORAGE_KEY);
+                    window.location.reload();
+                  }}
+                >
+                  {t.app.clearSavedKey}
+                </button>
+              </div>
             </div>
-            <div className="settings-row">
-              <span className="settings-label">{t.app.apiKey}</span>
-              <button
-                className="btn-clear"
-                onClick={() => {
-                  localStorage.removeItem(STORAGE_KEY);
-                  window.location.reload();
-                }}
-              >
-                {t.app.clearSavedKey}
-              </button>
-            </div>
-          </div>
-        )}
+          )}
 
-        <div className="sidebar-inner">
           <div className="sidebar-search-wrapper">
             <div className="sidebar-search-box">
               <div className="sidebar-search-icon"><SearchIcon /></div>
@@ -434,7 +481,6 @@ function MapApp() {
         </div>
       </div>
 
-      {/* ── Sidebar Toggle ── */}
       <button
         className={`sidebar-toggle ${sidebarOpen ? 'open' : 'closed'}`}
         onClick={() => setSidebarOpen((v) => !v)}
@@ -443,7 +489,6 @@ function MapApp() {
         <ChevronLeft />
       </button>
 
-      {/* ── Floating Header (Search + Address) ── */}
       <div className={`floating-header-wrapper ${sidebarOpen ? 'hidden' : ''}`}>
         <div className="floating-search">
           <div className="floating-search-icon"><SearchIcon /></div>
@@ -467,7 +512,6 @@ function MapApp() {
         </div>
       </div>
 
-      {/* ── Map ── */}
       <div className="map-container">
         <MapComponent
           center={center}
