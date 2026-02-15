@@ -1441,3 +1441,245 @@ body {
   color: var(--gm-grey-300);
   cursor: default;
 }
+
+/* ============================================
+   Provider Detail Panel (Secondary)
+   ============================================ */
+.provider-detail {
+  padding: 0;
+  animation: slideInRight 0.2s ease-out;
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.provider-detail-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--gm-grey-200);
+  position: sticky;
+  top: 0;
+  background: var(--gm-white);
+  z-index: 1;
+}
+
+.provider-detail-back {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gm-grey-700);
+  transition: background var(--gm-transition);
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.provider-detail-back:hover {
+  background: var(--gm-grey-100);
+}
+
+.provider-detail-title {
+  font-family: 'Google Sans', 'Roboto', sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--gm-grey-900);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.provider-detail-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-bottom: 1px solid var(--gm-grey-100);
+}
+
+.provider-detail-icon-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--gm-blue-50);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.provider-detail-emoji {
+  font-size: 24px;
+}
+
+.provider-detail-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.provider-detail-type {
+  font-size: 13px;
+  color: var(--gm-grey-600);
+  font-weight: 500;
+}
+
+.provider-detail-rating {
+  font-size: 14px;
+  color: #f4b400;
+  letter-spacing: 1px;
+}
+
+.provider-detail-rating-num {
+  margin-left: 6px;
+  font-size: 13px;
+  color: var(--gm-grey-700);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.provider-detail-info {
+  padding: 8px 0;
+}
+
+.provider-detail-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 16px;
+}
+
+.provider-detail-row-icon {
+  color: var(--gm-grey-500);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.provider-detail-row-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--gm-grey-500);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+
+.provider-detail-row-value {
+  font-size: 14px;
+  color: var(--gm-grey-800);
+  line-height: 1.4;
+}
+
+.provider-detail-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.provider-detail-service-tag {
+  font-size: 12px;
+  background: var(--gm-grey-100);
+  color: var(--gm-grey-700);
+  padding: 3px 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.provider-detail-actions {
+  padding: 12px 16px;
+}
+
+.btn-get-route {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--gm-blue-500);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-family: 'Google Sans', 'Roboto', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--gm-transition);
+}
+
+.btn-get-route:hover:not(:disabled) {
+  background: #1765cc;
+}
+
+.btn-get-route:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-get-route svg {
+  flex-shrink: 0;
+}
+
+.provider-detail-route {
+  margin: 0 16px 16px;
+  background: var(--gm-blue-50);
+  border-radius: 12px;
+  padding: 14px 16px;
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.provider-detail-route-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gm-grey-700);
+  margin-bottom: 10px;
+}
+
+.provider-detail-route-stats {
+  display: flex;
+  gap: 24px;
+}
+
+.provider-detail-route-stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--gm-grey-600);
+}
+
+.provider-detail-route-stat svg {
+  color: var(--gm-blue-500);
+}
+
+.provider-detail-route-stat strong {
+  color: var(--gm-grey-900);
+  font-weight: 600;
+}

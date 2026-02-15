@@ -8,6 +8,7 @@ import type { SearchCriteria } from './types/filters';
 import { searchService } from './services/SearchService';
 import { MapMarkers, CenterMarker } from './components/map/MapMarkers';
 import { ResultList } from './components/results/ResultList';
+import { ProviderDetail } from './components/results/ProviderDetail';
 import { Directions } from './components/map/Directions';
 import type { ServiceProvider } from './types/api';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
@@ -136,6 +137,7 @@ function MapApp() {
   const searchKeyRef = useRef(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const initialGeocoded = useRef(false);
+  const [showRoute, setShowRoute] = useState(false);
 
   /* ── Geocoding (inside APIProvider so useMapsLibrary works) ── */
   const geocodingLib = useMapsLibrary('geocoding');
@@ -209,7 +211,34 @@ function MapApp() {
 
   const handleMarkerClick = (provider: ServiceProvider) => {
     setSelectedProvider(provider);
+    setShowRoute(false);
+    setRouteInfo(null);
     if (!sidebarOpen) setSidebarOpen(true);
+    // Fit map to show center + selected marker
+    if (map) {
+      const bounds = new google.maps.LatLngBounds();
+      bounds.extend(center);
+      bounds.extend(provider.location);
+      map.fitBounds(bounds, { top: 50, right: 50, bottom: 50, left: 50 });
+    }
+  };
+
+  const handleBackToResults = () => {
+    setSelectedProvider(null);
+    setShowRoute(false);
+    setRouteInfo(null);
+    // Fit map to show center + all result markers
+    if (map && searchResults.length > 0) {
+      const bounds = new google.maps.LatLngBounds();
+      bounds.extend(center);
+      searchResults.forEach(r => bounds.extend(r.location));
+      map.fitBounds(bounds, { top: 50, right: 50, bottom: 50, left: 50 });
+    }
+  };
+
+  const handleGetRoute = () => {
+    if (!selectedProvider) return;
+    setShowRoute(true);
   };
 
   const handlePlaceSelect = (place: SelectedPlace) => {
@@ -234,7 +263,7 @@ function MapApp() {
     fetchAddress(newCenter);
   };
 
-  const handleRouteCalculated = (result: google.maps.DirectionsResult) => {
+  const handleRouteCalculated = useCallback((result: google.maps.DirectionsResult) => {
     const leg = result.routes[0]?.legs[0];
     if (leg) {
       setRouteInfo({
@@ -242,7 +271,7 @@ function MapApp() {
         duration: leg.duration?.text || '',
       });
     }
-  };
+  }, []);
 
   const performSearch = useCallback(async (c?: google.maps.LatLngLiteral, criteriaOverride?: SearchCriteria) => {
     setIsSearching(true);
@@ -361,59 +390,48 @@ function MapApp() {
             <div className="sidebar-center-tip">{t.app.clickOrDragToSet}</div>
           </div>
 
-          <FilterSystem
-            config={filterConfig}
-            onFilterChange={handleFilterChange}
-          />
+          {selectedProvider ? (
+            <ProviderDetail
+              provider={selectedProvider}
+              routeInfo={routeInfo}
+              isCalculating={showRoute && !routeInfo}
+              onBack={handleBackToResults}
+              onGetRoute={handleGetRoute}
+            />
+          ) : (
+            <>
+              <FilterSystem
+                config={filterConfig}
+                onFilterChange={handleFilterChange}
+              />
 
-          <div className="search-action">
-            <button
-              className="btn-search"
-              onClick={() => performSearch()}
-              disabled={isSearching}
-            >
-              {isSearching
-                ? t.app.searching
-                : isFilterDirty
-                  ? t.app.searchConditionsChanged
-                  : t.app.searchThisArea}
-            </button>
-          </div>
+              <div className="search-action">
+                <button
+                  className="btn-search"
+                  onClick={() => performSearch()}
+                  disabled={isSearching}
+                >
+                  {isSearching
+                    ? t.app.searching
+                    : isFilterDirty
+                      ? t.app.searchConditionsChanged
+                      : t.app.searchThisArea}
+                </button>
+              </div>
 
-          <ResultList
-            results={searchResults}
-            total={totalResults}
-            page={searchCriteria.page || 1}
-            limit={searchCriteria.limit || 10}
-            onPageChange={handlePageChange}
-            onLimitChange={handleLimitChange}
-            selectedId={selectedProvider?.id}
-            onResultClick={handleMarkerClick}
-          />
+              <ResultList
+                results={searchResults}
+                total={totalResults}
+                page={searchCriteria.page || 1}
+                limit={searchCriteria.limit || 10}
+                onPageChange={handlePageChange}
+                onLimitChange={handleLimitChange}
+                selectedId={undefined}
+                onResultClick={handleMarkerClick}
+              />
+            </>
+          )}
         </div>
-
-        {/* Route Info */}
-        {selectedProvider && routeInfo && (
-          <div className="route-info-panel">
-            <div className="route-info-row">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z" />
-              </svg>
-              <span>{t.results.routeTo} <strong>{selectedProvider.name}</strong></span>
-            </div>
-            <div className="route-stats">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z" />
-              </svg>
-              <span>{t.results.distance}: <strong>{routeInfo.distance}</strong></span>
-              <span className="sep">•</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z" />
-              </svg>
-              <span>{t.results.duration}: <strong>{routeInfo.duration}</strong></span>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* ── Sidebar Toggle ── */}
@@ -463,7 +481,7 @@ function MapApp() {
           <MapMarkers results={searchResults} onMarkerClick={handleMarkerClick} />
           <Directions
             origin={center}
-            destination={selectedProvider ? selectedProvider.location : null}
+            destination={showRoute && selectedProvider ? selectedProvider.location : null}
             onRouteCalculated={handleRouteCalculated}
           />
         </MapComponent>

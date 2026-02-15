@@ -47,6 +47,13 @@ export interface Translations {
     duration: string;
     rowsPerPage: string;
     pageInfo: string;
+    getRoute: string;
+    calculating: string;
+    address: string;
+    phone: string;
+    services: string;
+    rating: string;
+    back: string;
   };
 }
 
@@ -97,6 +104,13 @@ const en: Translations = {
     duration: 'Duration',
     rowsPerPage: 'Rows per page:',
     pageInfo: '{start}-{end} of {total}',
+    getRoute: 'Get Driving Route',
+    calculating: 'Calculating...',
+    address: 'Address',
+    phone: 'Phone',
+    services: 'Services',
+    rating: 'Rating',
+    back: 'Back to Results',
   },
 };
 
@@ -147,6 +161,13 @@ const ja: Translations = {
     duration: '所要時間',
     rowsPerPage: '表示件数:',
     pageInfo: '{total} 件中 {start}-{end}',
+    getRoute: '運転ルートを取得',
+    calculating: '計算中...',
+    address: '住所',
+    phone: '電話',
+    services: 'サービス',
+    rating: '評価',
+    back: '結果一覧に戻る',
   },
 };
 
@@ -197,6 +218,13 @@ const zh: Translations = {
     duration: '时长',
     rowsPerPage: '每页显示:',
     pageInfo: '{total} 条中的 {start}-{end}',
+    getRoute: '获取驾车路线',
+    calculating: '计算中...',
+    address: '地址',
+    phone: '电话',
+    services: '服务',
+    rating: '评分',
+    back: '返回结果列表',
   },
 };
 
