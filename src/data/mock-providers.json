@@ -1,0 +1,433 @@
+[
+  {
+    "id": "sp-001",
+    "name": "東京オートリペア",
+    "location": {
+      "lat": 35.6895,
+      "lng": 139.6917
+    },
+    "address": "東京都新宿区西新宿1-2-3",
+    "type": "repair",
+    "contactType": "merchant",
+    "services": [
+      "engine",
+      "body"
+    ],
+    "rating": 4.6,
+    "tags": [
+      "private",
+      "premium"
+    ],
+    "phone": "03-1234-5678",
+    "hours": "09:00-18:00"
+  },
+  {
+    "id": "sp-002",
+    "name": "24hレッカーサービス",
+    "location": {
+      "lat": 35.6580,
+      "lng": 139.7016
+    },
+    "address": "東京都渋谷区道玄坂2-4-5",
+    "type": "towing",
+    "contactType": "corporate",
+    "services": [
+      "tow_flatbed",
+      "jump_start"
+    ],
+    "rating": 4.8,
+    "tags": [
+      "corporate",
+      "premium"
+    ],
+    "phone": "03-2345-6789",
+    "hours": "24時間"
+  },
+  {
+    "id": "sp-003",
+    "name": "安全車検センター中野",
+    "location": {
+      "lat": 35.7074,
+      "lng": 139.6638
+    },
+    "address": "東京都中野区中野5-7-8",
+    "type": "inspection",
+    "contactType": "merchant",
+    "services": [
+      "safety",
+      "emissions"
+    ],
+    "rating": 3.9,
+    "tags": [
+      "private"
+    ],
+    "phone": "03-3456-7890",
+    "hours": "08:30-17:30"
+  },
+  {
+    "id": "sp-004",
+    "name": "池袋カーケアプロ",
+    "location": {
+      "lat": 35.7295,
+      "lng": 139.7109
+    },
+    "address": "東京都豊島区東池袋3-1-2",
+    "type": "maintenance",
+    "contactType": "merchant",
+    "services": [
+      "oil",
+      "tires",
+      "battery"
+    ],
+    "rating": 4.3,
+    "tags": [
+      "private",
+      "authorized"
+    ],
+    "phone": "03-4567-8901",
+    "hours": "10:00-19:00"
+  },
+  {
+    "id": "sp-005",
+    "name": "品川事故サポートセンター",
+    "location": {
+      "lat": 35.6284,
+      "lng": 139.7387
+    },
+    "address": "東京都品川区東品川4-12-1",
+    "type": "accident_support",
+    "contactType": "corporate",
+    "services": [
+      "tow_wheel",
+      "body"
+    ],
+    "rating": 4.7,
+    "tags": [
+      "corporate",
+      "premium"
+    ],
+    "phone": "03-5678-9012",
+    "hours": "24時間"
+  },
+  {
+    "id": "sp-006",
+    "name": "上野モーターワークス",
+    "location": {
+      "lat": 35.7141,
+      "lng": 139.7774
+    },
+    "address": "東京都台東区上野7-1-1",
+    "type": "repair",
+    "contactType": "individual",
+    "services": [
+      "engine"
+    ],
+    "rating": 4.1,
+    "tags": [
+      "private"
+    ],
+    "phone": "03-6789-0123",
+    "hours": "09:00-18:00"
+  },
+  {
+    "id": "sp-007",
+    "name": "秋葉原タイヤ＆ブレーキ",
+    "location": {
+      "lat": 35.6984,
+      "lng": 139.7731
+    },
+    "address": "東京都千代田区外神田1-3-5",
+    "type": "maintenance",
+    "contactType": "merchant",
+    "services": [
+      "tires",
+      "oil"
+    ],
+    "rating": 4.4,
+    "tags": [
+      "private",
+      "premium"
+    ],
+    "phone": "03-7890-1234",
+    "hours": "10:00-20:00"
+  },
+  {
+    "id": "sp-008",
+    "name": "世田谷オートサービス",
+    "location": {
+      "lat": 35.6461,
+      "lng": 139.6532
+    },
+    "address": "東京都世田谷区三軒茶屋2-11-7",
+    "type": "repair",
+    "contactType": "merchant",
+    "services": [
+      "body",
+      "glass"
+    ],
+    "rating": 4.5,
+    "tags": [
+      "private",
+      "authorized"
+    ],
+    "phone": "03-8901-2345",
+    "hours": "08:00-17:00"
+  },
+  {
+    "id": "sp-009",
+    "name": "江東レッカー24",
+    "location": {
+      "lat": 35.6727,
+      "lng": 139.8171
+    },
+    "address": "東京都江東区豊洲3-2-20",
+    "type": "towing",
+    "contactType": "corporate",
+    "services": [
+      "tow_flatbed",
+      "lockout"
+    ],
+    "rating": 4.2,
+    "tags": [
+      "corporate"
+    ],
+    "phone": "03-9012-3456",
+    "hours": "24時間"
+  },
+  {
+    "id": "sp-010",
+    "name": "練馬車検ステーション",
+    "location": {
+      "lat": 35.7356,
+      "lng": 139.6518
+    },
+    "address": "東京都練馬区練馬1-5-10",
+    "type": "inspection",
+    "contactType": "merchant",
+    "services": [
+      "safety"
+    ],
+    "rating": 3.7,
+    "tags": [
+      "private"
+    ],
+    "phone": "03-0123-4567",
+    "hours": "09:00-16:00"
+  },
+  {
+    "id": "sp-011",
+    "name": "六本木プレミアムオート",
+    "location": {
+      "lat": 35.6627,
+      "lng": 139.7318
+    },
+    "address": "東京都港区六本木7-14-23",
+    "type": "maintenance",
+    "contactType": "merchant",
+    "services": [
+      "oil",
+      "glass",
+      "tires"
+    ],
+    "rating": 4.9,
+    "tags": [
+      "premium"
+    ],
+    "phone": "03-1111-2222",
+    "hours": "10:00-21:00"
+  },
+  {
+    "id": "sp-012",
+    "name": "足立ロードアシスト",
+    "location": {
+      "lat": 35.7754,
+      "lng": 139.8047
+    },
+    "address": "東京都足立区千住3-8-1",
+    "type": "accident_support",
+    "contactType": "corporate",
+    "services": [
+      "tow_wheel",
+      "jump_start"
+    ],
+    "rating": 4.0,
+    "tags": [
+      "private",
+      "corporate"
+    ],
+    "phone": "03-2222-3333",
+    "hours": "24時間"
+  },
+  {
+    "id": "sp-013",
+    "name": "吉祥寺カーメンテ",
+    "location": {
+      "lat": 35.7032,
+      "lng": 139.5796
+    },
+    "address": "東京都武蔵野市吉祥寺本町1-11-5",
+    "type": "maintenance",
+    "contactType": "individual",
+    "services": [
+      "oil",
+      "battery"
+    ],
+    "rating": 4.3,
+    "tags": [
+      "private"
+    ],
+    "phone": "0422-11-2233",
+    "hours": "09:30-18:30"
+  },
+  {
+    "id": "sp-014",
+    "name": "八王子オートテック",
+    "location": {
+      "lat": 35.6558,
+      "lng": 139.3388
+    },
+    "address": "東京都八王子市旭町12-1",
+    "type": "repair",
+    "contactType": "merchant",
+    "services": [
+      "engine",
+      "tires"
+    ],
+    "rating": 4.2,
+    "tags": [
+      "private",
+      "authorized"
+    ],
+    "phone": "042-111-2222",
+    "hours": "08:00-17:00"
+  },
+  {
+    "id": "sp-015",
+    "name": "町田事故対応センター",
+    "location": {
+      "lat": 35.5486,
+      "lng": 139.4466
+    },
+    "address": "東京都町田市原町田4-2-5",
+    "type": "accident_support",
+    "contactType": "corporate",
+    "services": [
+      "tow_flatbed",
+      "lockout"
+    ],
+    "rating": 4.5,
+    "tags": [
+      "corporate",
+      "premium"
+    ],
+    "phone": "042-222-3333",
+    "hours": "24時間"
+  },
+  {
+    "id": "sp-016",
+    "name": "大田区クイックリペア",
+    "location": {
+      "lat": 35.5613,
+      "lng": 139.7160
+    },
+    "address": "東京都大田区蒲田5-13-14",
+    "type": "repair",
+    "contactType": "merchant",
+    "services": [
+      "glass",
+      "body"
+    ],
+    "rating": 4.0,
+    "tags": [
+      "private"
+    ],
+    "phone": "03-3333-4444",
+    "hours": "09:00-18:00"
+  },
+  {
+    "id": "sp-017",
+    "name": "墨田レッカーサービス",
+    "location": {
+      "lat": 35.7107,
+      "lng": 139.8136
+    },
+    "address": "東京都墨田区押上1-1-2",
+    "type": "towing",
+    "contactType": "corporate",
+    "services": [
+      "tow_wheel"
+    ],
+    "rating": 4.6,
+    "tags": [
+      "corporate"
+    ],
+    "phone": "03-4444-5555",
+    "hours": "24時間"
+  },
+  {
+    "id": "sp-018",
+    "name": "杉並マイカーサービス",
+    "location": {
+      "lat": 35.6994,
+      "lng": 139.6364
+    },
+    "address": "東京都杉並区阿佐谷南3-2-19",
+    "type": "maintenance",
+    "contactType": "individual",
+    "services": [
+      "oil",
+      "inspection"
+    ],
+    "rating": 4.1,
+    "tags": [
+      "private"
+    ],
+    "phone": "03-5555-6666",
+    "hours": "10:00-18:00"
+  },
+  {
+    "id": "sp-019",
+    "name": "板橋安心車検",
+    "location": {
+      "lat": 35.7516,
+      "lng": 139.7098
+    },
+    "address": "東京都板橋区板橋1-7-1",
+    "type": "inspection",
+    "contactType": "merchant",
+    "services": [
+      "safety",
+      "emissions"
+    ],
+    "rating": 4.4,
+    "tags": [
+      "private",
+      "authorized"
+    ],
+    "phone": "03-6666-7777",
+    "hours": "08:30-17:30"
+  },
+  {
+    "id": "sp-020",
+    "name": "銀座プレミアムモータース",
+    "location": {
+      "lat": 35.6717,
+      "lng": 139.7649
+    },
+    "address": "東京都中央区銀座4-6-18",
+    "type": "repair",
+    "contactType": "merchant",
+    "services": [
+      "engine",
+      "body",
+      "glass",
+      "tires"
+    ],
+    "rating": 4.8,
+    "tags": [
+      "premium"
+    ],
+    "phone": "03-7777-8888",
+    "hours": "10:00-20:00"
+  }
+]

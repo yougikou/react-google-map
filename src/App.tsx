@@ -1,0 +1,446 @@
+import { APIProvider, useMapsLibrary } from '@vis.gl/react-google-maps';
+import { MapComponent } from './components/map/MapComponent';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { LocationSearch, type SelectedPlace } from './components/map/LocationSearch';
+import { FilterSystem } from './components/filters/FilterSystem';
+import { getFilterConfig } from './config/filterConfig';
+import type { SearchCriteria } from './types/filters';
+import { searchService } from './services/SearchService';
+import { MapMarkers, CenterMarker } from './components/map/MapMarkers';
+import { ResultList } from './components/results/ResultList';
+import { Directions } from './components/map/Directions';
+import type { ServiceProvider } from './types/api';
+import { I18nProvider, useI18n } from './i18n/I18nContext';
+import { localeNames, type Locale } from './i18n/translations';
+import { apiLogger } from './services/apiLogger';
+import mockData from './data/mock-providers.json';
+import './index.css';
+
+const STORAGE_KEY = 'GOOGLE_MAPS_API_KEY';
+
+function getInitialApiKey(): string {
+  return (
+    import.meta.env.VITE_GOOGLE_MAPS_API_KEY ||
+    localStorage.getItem(STORAGE_KEY) ||
+    ''
+  );
+}
+
+// ... helper components (ChevronLeft, SettingsIcon, etc.) unchanged ...
+
+const ChevronLeft = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+    <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
+  </svg>
+);
+const SettingsIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+    <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z" />
+  </svg>
+);
+const KeyIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+    <path d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" />
+  </svg>
+);
+const SearchIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+    <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+  </svg>
+);
+
+/* ─── API Key Setup Screen ─── */
+function ApiKeySetup({ onSubmit }: { onSubmit: (key: string) => void }) {
+  const [input, setInput] = useState('');
+  const { t, locale, setLocale } = useI18n();
+
+  return (
+    <div className="setup-screen">
+      <div className="setup-card">
+        <div className="setup-icon">🗺️</div>
+        <h1>{t.app.title}</h1>
+        <p>
+          {t.app.enterApiKey}
+          <br />
+          <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">
+            {t.app.getApiKey}
+          </a>
+        </p>
+        <input
+          className="setup-input"
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="AIzaSy…"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && input.trim()) onSubmit(input.trim());
+          }}
+        />
+        <button className="setup-btn" disabled={!input.trim()} onClick={() => onSubmit(input.trim())}>
+          {t.app.launchMap}
+        </button>
+        <div className="setup-footer">{t.app.apiKeyStoredLocally}</div>
+        <div className="setup-lang">
+          {(Object.keys(localeNames) as Locale[]).map((loc) => (
+            <button key={loc} className={locale === loc ? 'active' : ''} onClick={() => setLocale(loc)}>
+              {localeNames[loc]}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Main App Content (handles API key + wraps APIProvider) ─── */
+function AppContent() {
+  const { locale } = useI18n();
+  const [apiKey, setApiKey] = useState(getInitialApiKey);
+
+  if (!apiKey) {
+    return <ApiKeySetup onSubmit={setApiKey} />;
+  }
+
+  // language={locale} ensures ALL Maps API responses (Geocoding, Places, etc.) use the selected locale
+  return (
+    <APIProvider apiKey={apiKey} onLoad={() => console.log('Maps API loaded')} language={locale}>
+      <MapApp />
+    </APIProvider>
+  );
+}
+
+/* ─── MapApp: lives INSIDE APIProvider so useMapsLibrary works ─── */
+function MapApp() {
+  const { t, locale, setLocale } = useI18n();
+  const filterConfig = useMemo(() => getFilterConfig(t.filters, locale), [t, locale]);
+
+  // Initialize center from mock data (first item) or fallback
+  const defaultCenter = useMemo(() => {
+    if (mockData && mockData.length > 0) {
+      const first = mockData[0] as any;
+      if (first.location) return first.location as google.maps.LatLngLiteral;
+    }
+    return { lat: 35.69, lng: 139.695 };
+  }, []);
+
+  const [center, setCenter] = useState<google.maps.LatLngLiteral>(defaultCenter);
+  const [zoom, setZoom] = useState(13);
+
+  /* ── State ── */
+  const [searchCriteria, setSearchCriteria] = useState<SearchCriteria>({ page: 1, limit: 10 });
+  const [searchResults, setSearchResults] = useState<ServiceProvider[]>([]);
+  const [totalResults, setTotalResults] = useState(0);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isFilterDirty, setIsFilterDirty] = useState(false);
+  const [selectedProvider, setSelectedProvider] = useState<ServiceProvider | null>(null);
+
+  const [routeInfo, setRouteInfo] = useState<{ distance: string; duration: string } | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isLoadingAddress, setIsLoadingAddress] = useState(false);
+  const [centerAddress, setCenterAddress] = useState('');
+  const searchKeyRef = useRef(0);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  /* ── Geocoding (now inside APIProvider so useMapsLibrary works) ── */
+  const geocodingLib = useMapsLibrary('geocoding');
+  const geocoder = useMemo(() => geocodingLib ? new geocodingLib.Geocoder() : null, [geocodingLib]);
+
+  const fetchAddress = useCallback((latLng: google.maps.LatLngLiteral) => {
+    if (!geocoder) return;
+    setIsLoadingAddress(true);
+    apiLogger.geocodeRequested(latLng, locale);
+    geocoder.geocode({ location: latLng, language: locale }, (results, status) => {
+      setIsLoadingAddress(false);
+      if (status === 'OK' && results && results[0]) {
+        setCenterAddress(results[0].formatted_address);
+        apiLogger.geocodeResult(results[0].formatted_address);
+      } else {
+        console.error('Geocoder failed:', status);
+        apiLogger.geocodeError(String(status));
+        setCenterAddress('—');
+      }
+    });
+  }, [geocoder, locale]);
+
+  // Initial geocode on load
+  useEffect(() => {
+    if (geocoder && !centerAddress) {
+      fetchAddress(center);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [geocoder]);
+
+  // Re-fetch address when locale changes
+  useEffect(() => {
+    if (geocoder && center) {
+      fetchAddress(center);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale, geocoder]);
+
+  const handleMarkerClick = (provider: ServiceProvider) => {
+    setSelectedProvider(provider);
+    if (!sidebarOpen) setSidebarOpen(true);
+  };
+
+  const handlePlaceSelect = (place: SelectedPlace) => {
+    const newCenter = place.location;
+    setCenter(newCenter);
+    setZoom(14);
+    setIsFilterDirty(true);
+    // Use the Maps API to fetch the localized address
+    fetchAddress(newCenter);
+  };
+
+  const handleMapClick = (latLng: google.maps.LatLngLiteral) => {
+    setSelectedProvider(null);
+    setCenter(latLng);
+    setIsFilterDirty(true);
+    fetchAddress(latLng);
+  };
+
+  const handleCenterDrag = (newCenter: google.maps.LatLngLiteral) => {
+    setCenter(newCenter);
+    setIsFilterDirty(true);
+    fetchAddress(newCenter);
+  };
+
+  const handleRouteCalculated = (result: google.maps.DirectionsResult) => {
+    const leg = result.routes[0]?.legs[0];
+    if (leg) {
+      setRouteInfo({
+        distance: leg.distance?.text || '',
+        duration: leg.duration?.text || '',
+      });
+    }
+  };
+
+  const performSearch = useCallback(async (c?: google.maps.LatLngLiteral, criteriaOverride?: SearchCriteria) => {
+    setIsSearching(true);
+    setIsFilterDirty(false);
+    setSelectedProvider(null);
+    setRouteInfo(null);
+    try {
+      const criteria = criteriaOverride || searchCriteria;
+      const response = await searchService.search(c ?? center, criteria);
+      setSearchResults(response.results);
+      setTotalResults(response.total);
+    } catch (error) {
+      console.error('Search failed:', error);
+    } finally {
+      setIsSearching(false);
+    }
+  }, [center, searchCriteria]);
+
+  const handleFilterChange = (criteria: SearchCriteria) => {
+    setSearchCriteria({ ...criteria, page: 1 });
+    setIsFilterDirty(true);
+  };
+
+  const handlePageChange = (newPage: number) => {
+    const newCriteria = { ...searchCriteria, page: newPage };
+    setSearchCriteria(newCriteria);
+    performSearch(undefined, newCriteria);
+  };
+
+  const handleLimitChange = (newLimit: number) => {
+    const newCriteria = { ...searchCriteria, limit: newLimit, page: 1 };
+    setSearchCriteria(newCriteria);
+    performSearch(undefined, newCriteria);
+  };
+
+  return (
+    <div className="app-container">
+      <div className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
+        <div className="sidebar-header">
+          <h1>{t.app.title}</h1>
+          <div className="sidebar-header-actions">
+            <button
+              className="icon-btn"
+              title={t.app.settings}
+              onClick={() => setSettingsOpen(!settingsOpen)}
+              style={settingsOpen ? { background: '#f1f3f4' } : undefined}
+            >
+              <SettingsIcon />
+            </button>
+          </div>
+        </div>
+
+        {settingsOpen && (
+          <div className="settings-panel">
+            <div className="settings-row">
+              <span className="settings-label">{t.app.language}</span>
+              <select
+                className="settings-select"
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as Locale)}
+              >
+                {(Object.keys(localeNames) as Locale[]).map((loc) => (
+                  <option key={loc} value={loc}>
+                    {localeNames[loc]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="settings-row">
+              <span className="settings-label">{t.app.apiKey}</span>
+              <button
+                className="btn-clear"
+                onClick={() => {
+                  localStorage.removeItem(STORAGE_KEY);
+                  window.location.reload();
+                }}
+              >
+                {t.app.clearSavedKey}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="sidebar-inner">
+          <div className="sidebar-search-wrapper">
+            <div className="sidebar-search-box">
+              <div className="sidebar-search-icon"><SearchIcon /></div>
+              <div className="sidebar-search-field">
+                <LocationSearch key={searchKeyRef.current} onPlaceSelect={handlePlaceSelect} placeholder={t.app.searchPlaceholder} />
+              </div>
+            </div>
+          </div>
+
+          <div className="sidebar-center-panel">
+            <div className="sidebar-center-header">
+              <svg className="sidebar-center-pin" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+              </svg>
+              <span className="sidebar-center-label">{t.app.center}</span>
+              <span className="sidebar-center-coords">
+                {center.lat.toFixed(6)}, {center.lng.toFixed(6)}
+              </span>
+            </div>
+            <div className="sidebar-center-address">
+              {isLoadingAddress ? t.app.loadingAddress : centerAddress || '—'}
+            </div>
+            <div className="sidebar-center-tip">{t.app.clickOrDragToSet}</div>
+          </div>
+
+          <FilterSystem
+            config={filterConfig}
+            onFilterChange={handleFilterChange}
+          />
+
+          <div className="search-action">
+            <button
+              className="btn-search"
+              onClick={() => performSearch()}
+              disabled={isSearching}
+            >
+              {isSearching
+                ? t.app.searching
+                : isFilterDirty
+                  ? t.app.searchConditionsChanged
+                  : t.app.searchThisArea}
+            </button>
+          </div>
+
+          <ResultList
+            results={searchResults}
+            total={totalResults}
+            page={searchCriteria.page || 1}
+            limit={searchCriteria.limit || 10}
+            onPageChange={handlePageChange}
+            onLimitChange={handleLimitChange}
+            selectedId={selectedProvider?.id}
+            onResultClick={handleMarkerClick}
+          />
+        </div>
+
+        {/* Route Info */}
+        {selectedProvider && routeInfo && (
+          <div className="route-info-panel">
+            <div className="route-info-row">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z" />
+              </svg>
+              <span>{t.results.routeTo} <strong>{selectedProvider.name}</strong></span>
+            </div>
+            <div className="route-stats">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z" />
+              </svg>
+              <span>{t.results.distance}: <strong>{routeInfo.distance}</strong></span>
+              <span className="sep">•</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z" />
+              </svg>
+              <span>{t.results.duration}: <strong>{routeInfo.duration}</strong></span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── Sidebar Toggle ── */}
+      <button
+        className={`sidebar-toggle ${sidebarOpen ? 'open' : 'closed'}`}
+        onClick={() => setSidebarOpen((v) => !v)}
+        title={sidebarOpen ? 'Collapse' : 'Expand'}
+      >
+        <ChevronLeft />
+      </button>
+
+      {/* ── Floating Header (Search + Address) ── */}
+      <div className={`floating-header-wrapper ${sidebarOpen ? 'hidden' : ''}`}>
+        <div className="floating-search">
+          <div className="floating-search-icon"><SearchIcon /></div>
+          <div className="floating-search-input">
+            <LocationSearch key={`float-${searchKeyRef.current}`} onPlaceSelect={handlePlaceSelect} placeholder={t.app.searchPlaceholder} />
+          </div>
+        </div>
+
+        <div className="floating-address-panel">
+          <div className="center-info-row">
+            <div className="center-coords">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+              </svg>
+              {center.lat.toFixed(6)}, {center.lng.toFixed(6)}
+            </div>
+          </div>
+          <div className="center-address">
+            {isLoadingAddress ? t.app.loadingAddress : centerAddress || '—'}
+          </div>
+        </div>
+      </div>
+
+      {/* ── Map ── */}
+      <div className="map-container">
+        <MapComponent
+          center={center}
+          zoom={zoom}
+          onCameraChanged={(ev) => {
+            setZoom(ev.detail.zoom);
+          }}
+          onMapClick={handleMapClick}
+        >
+          <CenterMarker position={center} onDragEnd={handleCenterDrag} />
+          <MapMarkers results={searchResults} onMarkerClick={handleMarkerClick} />
+          <Directions
+            origin={center}
+            destination={selectedProvider ? selectedProvider.location : null}
+            onRouteCalculated={handleRouteCalculated}
+          />
+        </MapComponent>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Root ─── */
+function App() {
+  return (
+    <I18nProvider>
+      <AppContent />
+    </I18nProvider>
+  );
+}
+
+export default App;

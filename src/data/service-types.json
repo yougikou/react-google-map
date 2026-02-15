@@ -1,0 +1,138 @@
+[
+  {
+    "id": "repair",
+    "labels": {
+      "en": "Vehicle Repair",
+      "ja": "自動車修理",
+      "zh": "汽车维修"
+    },
+    "children": [
+      {
+        "id": "engine",
+        "labels": {
+          "en": "Engine Repair",
+          "ja": "エンジン修理",
+          "zh": "发动机维修"
+        }
+      },
+      {
+        "id": "body",
+        "labels": {
+          "en": "Body Work",
+          "ja": "板金塗装",
+          "zh": "车身维修"
+        }
+      },
+      {
+        "id": "glass",
+        "labels": {
+          "en": "Glass Replacement",
+          "ja": "ガラス交換",
+          "zh": "玻璃更换"
+        }
+      }
+    ]
+  },
+  {
+    "id": "maintenance",
+    "labels": {
+      "en": "Maintenance",
+      "ja": "メンテナンス",
+      "zh": "保养"
+    },
+    "children": [
+      {
+        "id": "oil",
+        "labels": {
+          "en": "Oil Change",
+          "ja": "オイル交換",
+          "zh": "换油"
+        }
+      },
+      {
+        "id": "tires",
+        "labels": {
+          "en": "Tire Services",
+          "ja": "タイヤ交換",
+          "zh": "轮胎服务"
+        }
+      },
+      {
+        "id": "battery",
+        "labels": {
+          "en": "Battery Check",
+          "ja": "バッテリー点検",
+          "zh": "电池检查"
+        }
+      }
+    ]
+  },
+  {
+    "id": "towing",
+    "labels": {
+      "en": "Roadside Assistance",
+      "ja": "ロードサービス",
+      "zh": "道路救援"
+    },
+    "children": [
+      {
+        "id": "tow_flatbed",
+        "labels": {
+          "en": "Flatbed Towing",
+          "ja": "積載車搬送",
+          "zh": "平板拖车"
+        }
+      },
+      {
+        "id": "tow_wheel",
+        "labels": {
+          "en": "Wheel Lift Towing",
+          "ja": "レッカー搬送",
+          "zh": "托举拖车"
+        }
+      },
+      {
+        "id": "jump_start",
+        "labels": {
+          "en": "Jump Start",
+          "ja": "バッテリー上がり",
+          "zh": "搭电启动"
+        }
+      },
+      {
+        "id": "lockout",
+        "labels": {
+          "en": "Lockout Service",
+          "ja": "キー閉じ込み",
+          "zh": "开锁服务"
+        }
+      }
+    ]
+  },
+  {
+    "id": "inspection",
+    "labels": {
+      "en": "Inspection",
+      "ja": "車検・点検",
+      "zh": "车辆检测"
+    },
+    "children": [
+      {
+        "id": "safety",
+        "labels": {
+          "en": "Safety Inspection",
+          "ja": "法定点検",
+          "zh": "安全检测"
+        }
+      },
+      {
+        "id": "emissions",
+        "labels": {
+          "en": "Emissions Test",
+          "ja": "排ガス検査",
+          "zh": "尾气检测"
+        }
+      }
+    ]
+  }
+]

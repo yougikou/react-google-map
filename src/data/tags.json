@@ -1,0 +1,34 @@
+[
+  {
+    "value": "private",
+    "labels": {
+      "en": "Private",
+      "ja": "個人",
+      "zh": "个人"
+    }
+  },
+  {
+    "value": "corporate",
+    "labels": {
+      "en": "Corporate",
+      "ja": "法人",
+      "zh": "企业"
+    }
+  },
+  {
+    "value": "premium",
+    "labels": {
+      "en": "Premium",
+      "ja": "プレミアム",
+      "zh": "优质"
+    }
+  },
+  {
+    "value": "authorized",
+    "labels": {
+      "en": "Authorized Dealer",
+      "ja": "正規ディーラー",
+      "zh": "授权经销商"
+    }
+  }
+]
