@@ -1725,3 +1725,29 @@ body {
   color: var(--gm-grey-900);
   font-weight: 600;
 }
+/* Source Selector */
+.source-selector {
+  display: flex;
+  background: var(--gm-grey-100);
+  border-radius: 8px;
+  padding: 4px;
+  margin: 0 16px 16px;
+}
+.source-option {
+  flex: 1;
+  text-align: center;
+  padding: 8px 4px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 6px;
+  border: none;
+  background: none;
+  color: var(--gm-grey-700);
+  transition: all 0.2s;
+}
+.source-option.active {
+  background: var(--gm-white);
+  color: var(--gm-blue-600);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}

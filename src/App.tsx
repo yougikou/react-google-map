@@ -113,8 +113,20 @@ function AppContent() {
 /* ─── MapApp: lives INSIDE APIProvider so useMapsLibrary works ─── */
 function MapApp() {
   const { t, locale, setLocale } = useI18n();
-  const filterConfig = useMemo(() => getFilterConfig(t.filters, locale), [t, locale]);
+  /* ── State ── */
+  const [searchSource, setSearchSource] = useState<'internal' | 'google'>('internal');
+  const filterConfig = useMemo(() => getFilterConfig(t.filters, locale, searchSource), [t, locale, searchSource]);
   const map = useMap();
+
+  /* ── Google Places Service ── */
+  const placesLib = useMapsLibrary('places');
+  const [placesService, setPlacesService] = useState<google.maps.places.PlacesService | null>(null);
+
+  useEffect(() => {
+    if (placesLib && map) {
+      setPlacesService(new placesLib.PlacesService(map));
+    }
+  }, [placesLib, map]);
 
   // Fallback center (used until geocoding resolves the configured address)
   const FALLBACK_CENTER: google.maps.LatLngLiteral = { lat: 35.6895, lng: 139.6917 };
@@ -318,31 +330,76 @@ function MapApp() {
     }
   }, []);
 
-  const performSearch = useCallback(async (c?: google.maps.LatLngLiteral, criteriaOverride?: SearchCriteria) => {
+  const performSearch = useCallback((c?: google.maps.LatLngLiteral, criteriaOverride?: SearchCriteria) => {
+    const criteria = criteriaOverride || searchCriteria;
+    const searchCenter = c ?? center;
+
     setIsSearching(true);
     setIsFilterDirty(false);
     setSelectedProvider(null);
     setRouteInfo(null);
-    try {
-      const criteria = criteriaOverride || searchCriteria;
-      const searchCenter = c ?? center;
-      const response = await searchService.search(searchCenter, criteria);
-      setSearchResults(response.results);
-      setTotalResults(response.total);
+    setSearchResults([]); // clear previous results
 
-      // Fit map to show all result markers
-      if (map && response.results.length > 0) {
-        const bounds = new google.maps.LatLngBounds();
-        bounds.extend(searchCenter);
-        response.results.forEach(r => bounds.extend(r.location));
-        map.fitBounds(bounds, { top: 50, right: 50, bottom: 50, left: 50 });
+    if (searchSource === 'google') {
+      if (!placesService) {
+        setIsSearching(false);
+        return;
       }
-    } catch (error) {
-      console.error('Search failed:', error);
-    } finally {
-      setIsSearching(false);
+
+      const request: google.maps.places.PlaceSearchRequest = {
+        location: searchCenter,
+        radius: (criteria.radius || 10) * 1000,
+        keyword: criteria.name || undefined,
+      };
+
+      placesService.nearbySearch(request, (results, status) => {
+        setIsSearching(false);
+        if (status === google.maps.places.PlacesServiceStatus.OK && results) {
+          const mapped: ServiceProvider[] = results.map(p => ({
+            id: p.place_id || Math.random().toString(),
+            name: p.name || 'Unknown',
+            contactType: 'merchant',
+            type: p.types?.[0] || 'Unknown',
+            tags: p.types || [],
+            services: [],
+            rating: p.rating || 0,
+            location: p.geometry?.location ? { lat: p.geometry.location.lat(), lng: p.geometry.location.lng() } : searchCenter,
+            address: p.vicinity || p.formatted_address || '',
+            phone: '',
+            distance: 0,
+            hours: p.opening_hours?.isOpen() ? 'Open' : 'Closed'
+          }));
+          setSearchResults(mapped);
+          setTotalResults(mapped.length);
+
+          if (map && mapped.length > 0) {
+            const bounds = new google.maps.LatLngBounds();
+            bounds.extend(searchCenter);
+            mapped.forEach(r => bounds.extend(r.location));
+            map.fitBounds(bounds, { top: 50, right: 50, bottom: 50, left: 50 });
+          }
+        } else {
+          setTotalResults(0);
+        }
+      });
+    } else {
+      // Internal Search
+      searchService.search(searchCenter, criteria).then(response => {
+        setIsSearching(false);
+        setSearchResults(response.results);
+        setTotalResults(response.total);
+        if (map && response.results.length > 0) {
+          const bounds = new google.maps.LatLngBounds();
+          bounds.extend(searchCenter);
+          response.results.forEach(r => bounds.extend(r.location));
+          map.fitBounds(bounds, { top: 50, right: 50, bottom: 50, left: 50 });
+        }
+      }).catch(e => {
+        console.error(e);
+        setIsSearching(false);
+      });
     }
-  }, [center, searchCriteria, map]);
+  }, [center, searchCriteria, map, searchSource, placesService]);
 
   const handleFilterChange = (criteria: SearchCriteria) => {
     setSearchCriteria({ ...criteria, page: 1 });
@@ -447,6 +504,27 @@ function MapApp() {
             />
           ) : (
             <>
+              <div className="source-selector">
+                <button
+                  className={`source-option ${searchSource === 'internal' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSearchSource('internal');
+                    setSearchResults([]); // clear results on switch
+                  }}
+                >
+                  {t.filters.internalData}
+                </button>
+                <button
+                  className={`source-option ${searchSource === 'google' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSearchSource('google');
+                    setSearchResults([]); // clear results on switch
+                  }}
+                >
+                  {t.filters.mapServiceData}
+                </button>
+              </div>
+
               <FilterSystem
                 config={filterConfig}
                 onFilterChange={handleFilterChange}
